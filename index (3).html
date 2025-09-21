@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Giám sát pH - So màu chuẩn</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* Hiệu ứng gradient động */
+    .animated-gradient {
+      background: linear-gradient(270deg, #22c55e, #3b82f6, #06b6d4, #84cc16);
+      background-size: 800% 800%;
+      animation: gradientShift 18s ease infinite;
+    }
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    /* Pattern chấm nhẹ */
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-image: radial-gradient(rgba(0,0,0,0.05) 1px, transparent 1px);
+      background-size: 20px 20px;
+      z-index: -1;
+    }
+  </style>
+</head>
+<body class="bg-gray-50 font-sans relative">
+
+  <!-- Header -->
+  <header class="animated-gradient text-white shadow-md sticky top-0 z-50">
+    <div class="max-w-6xl mx-auto flex flex-col items-center justify-center p-4 gap-2">
+      <h1 class="text-lg md:text-xl font-semibold uppercase tracking-wide text-center">CUỘC THI KHOA HỌC KỸ THUẬT DÀNH CHO HỌC SINH TRUNG HỌC NĂM 2025</h1>
+      <p class="text-sm md:text-base opacity-90">Sản phẩm dự thi: <span class="font-semibold">Giám sát pH thông minh</span></p>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="bg-gradient-to-r from-green-100 to-blue-100 py-14 text-center">
+    <div class="max-w-3xl mx-auto flex flex-col items-center gap-4">
+      <i data-lucide="sprout" class="w-14 h-14 text-green-700"></i>
+      <h2 class="text-3xl md:text-5xl font-bold text-gray-800">🌱 Giám sát pH thông minh</h2>
+      <p class="text-gray-700 max-w-xl text-lg">Phân tích ảnh giấy thử pH để xác định môi trường acid, trung tính hay kiềm. Hỗ trợ khuyến nghị cải tạo đất cho sản xuất nông nghiệp bền vững.</p>
+    </div>
+  </section>
+
+  <!-- Upload Section -->
+  <main id="upload" class="max-w-3xl mx-auto p-6">
+    <div class="bg-white rounded-2xl shadow-lg p-8 text-center">
+      <h3 class="text-xl font-semibold mb-4 flex items-center justify-center gap-2">
+        <i data-lucide="camera"></i> Tải ảnh giấy thử
+      </h3>
+      <p class="mb-2 text-gray-600 flex items-center justify-center gap-2"><i data-lucide="test-tube"></i> Dùng giấy thử pH thấm dung dịch cần kiểm tra</p>
+      <p class="mb-4 text-gray-600 flex items-center justify-center gap-2"><i data-lucide="image"></i> Chụp và tải ảnh giấy thử pH để phân tích</p>
+      <input type="file" accept="image/*" capture="environment" id="fileInput"
+             class="block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+    </div>
+
+    <!-- Preview -->
+    <div id="preview" class="mt-8 text-center"></div>
+
+    <!-- Output -->
+    <div id="output" class="mt-8" id="result"></div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-gray-100 text-center py-6 mt-12 text-sm text-gray-600 border-t flex flex-col items-center gap-2">
+    <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+    🧑‍🤝‍🧑 Nhóm Học sinh – Trường THPT Long Hiệp – Vĩnh Long
+  </footer>
+
+<script>
+  lucide.createIcons();
+
+  const colorChart = [
+    {ph: 4.0, hex: "#e06666"},
+    {ph: 5.0, hex: "#f6b26b"},
+    {ph: 6.0, hex: "#ffd966"},
+    {ph: 6.6, hex: "#b6d7a8"},
+    {ph: 7.0, hex: "#6aa84f"},
+    {ph: 7.6, hex: "#76a5af"},
+    {ph: 8.5, hex: "#45818e"},
+    {ph: 9.0, hex: "#3c78d8"},
+    {ph: 9.5, hex: "#674ea7"},
+    {ph: 10.0, hex: "#8e7cc3"}
+  ];
+
+  function hexToRgb(hex) {
+    const bigint = parseInt(hex.slice(1), 16);
+    return [(bigint >> 16) & 255, (bigint >> 8) & 255, bigint & 255];
+  }
+
+  function rgb2lab(r,g,b){
+    function pivot(t){return t>0.008856?Math.pow(t,1/3):(7.787*t+16/116);}
+    r/=255; g/=255; b/=255;
+    r=r>0.04045?Math.pow((r+0.055)/1.055,2.4):r/12.92;
+    g=g>0.04045?Math.pow((g+0.055)/1.055,2.4):g/12.92;
+    b=b>0.04045?Math.pow((b+0.055)/1.055,2.4):b/12.92;
+    let x=(r*0.4124+g*0.3576+b*0.1805)/0.95047;
+    let y=(r*0.2126+g*0.7152+b*0.0722)/1.00000;
+    let z=(r*0.0193+g*0.1192+b*0.9505)/1.08883;
+    x=pivot(x); y=pivot(y); z=pivot(z);
+    return [116*y-16, 500*(x-y), 200*(y-z)];
+  }
+
+  function deltaE(lab1, lab2){
+    return Math.sqrt(
+      Math.pow(lab1[0]-lab2[0],2)+
+      Math.pow(lab1[1]-lab2[1],2)+
+      Math.pow(lab1[2]-lab2[2],2)
+    );
+  }
+
+  const colorLabChart = colorChart.map(c=>{
+    const [r,g,b]=hexToRgb(c.hex);
+    return {ph:c.ph, lab:rgb2lab(r,g,b)};
+  });
+
+  const fileInput=document.getElementById("fileInput");
+  const preview=document.getElementById("preview");
+  const output=document.getElementById("output");
+
+  let lastText = "";
+
+  fileInput.addEventListener("change", (event)=>{
+    const file=event.target.files[0];
+    if(!file) return;
+    const reader=new FileReader();
+    reader.onload=(e)=>{
+      const img=new Image();
+      img.onload=()=>{
+        preview.innerHTML=`<img src="${e.target.result}" alt="Ảnh giấy thử" class="mx-auto rounded-xl shadow-lg mt-4 max-h-80">`;
+
+        const canvas=document.createElement("canvas");
+        canvas.width=img.width; canvas.height=img.height;
+        const ctx=canvas.getContext("2d");
+        ctx.drawImage(img,0,0);
+        const roiSize=Math.min(img.width,img.height)*0.2;
+        const sx=(img.width-roiSize)/2, sy=(img.height-roiSize)/2;
+        const data=ctx.getImageData(sx,sy,roiSize,roiSize).data;
+
+        let r=0,g=0,b=0,count=0;
+        for(let i=0;i<data.length;i+=4){
+          r+=data[i]; g+=data[i+1]; b+=data[i+2]; count++;
+        }
+        r/=count; g/=count; b/=count;
+        const labSample=rgb2lab(r,g,b);
+
+        let best=null, minDist=1e9;
+        colorLabChart.forEach(c=>{
+          const d=deltaE(labSample,c.lab);
+          if(d<minDist){minDist=d;best=c;}
+        });
+
+        const pH=best.ph;
+        let msg=`<h3 class='text-xl font-semibold mb-2'>pH ≈ ${pH}</h3>`;
+        let cardClass="bg-green-100 text-green-800 border-green-300";
+        let icon="check-circle";
+
+        if(pH<6.5){
+          cardClass="bg-red-100 text-red-800 border-red-300";
+          icon="alert-triangle";
+          msg+=`<p><b>Môi trường acid</b> – bất lợi cho cây trồng.</p><p>💡 Khuyến nghị: Bón vôi, bổ sung hữu cơ có tính kiềm.</p>`;
+        }
+        else if(pH>8.0){
+          cardClass="bg-yellow-100 text-yellow-800 border-yellow-300";
+          icon="alert-octagon";
+          msg+=`<p><b>Môi trường kiềm</b> – giảm hấp thu vi lượng.</p><p>💡 Khuyến nghị: Bổ sung hữu cơ có tính acid, dùng phèn nhôm.</p>`;
+        }
+        else{
+          msg+=`<p><b>An toàn</b> – phù hợp cho cây trồng.</p>`;
+        }
+
+        output.className=`border rounded-xl p-6 shadow-lg ${cardClass} animate-fade-in`;
+        output.innerHTML=`<div class='flex items-start gap-3'><i data-lucide="${icon}" class="w-6 h-6"></i><div>${msg}</div></div><button onclick="speak()" class='mt-4 px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow'>🔊 Đọc kết quả</button>`;
+        lucide.createIcons();
+
+        lastText = `Kết quả: pH khoảng ${pH}. ${msg.replace(/<[^>]+>/g, '')}`;
+      };
+      img.src=e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  function speak() {
+    if (!lastText) return;
+
+    let thank = new SpeechSynthesisUtterance("Cám ơn bạn đã sử dụng dịch vụ của chúng tôi.");
+    let result = new SpeechSynthesisUtterance(lastText);
+
+    thank.lang = "vi-VN";
+    result.lang = "vi-VN";
+
+    const voices = speechSynthesis.getVoices();
+    const southFemale = voices.find(v => v.lang === "vi-VN" && v.name.toLowerCase().includes("female"));
+    if (southFemale) {
+      thank.voice = southFemale;
+      result.voice = southFemale;
+    }
+
+    speechSynthesis.speak(thank);
+    speechSynthesis.speak(result);
+  }
+</script>
+
+<style>
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .animate-fade-in {
+    animation: fade-in 0.6s ease-out;
+  }
+</style>
+
+</body>
+</html>
